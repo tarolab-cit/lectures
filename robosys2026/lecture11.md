@@ -65,6 +65,41 @@ style: |
 
 ---
 
+### なぜクラスを作るのか
+
+<svg viewBox="0 0 1120 300" width="1120" height="300" xmlns="http://www.w3.org/2000/svg" font-size="19" style="font-family:Consolas,'Courier New',monospace">
+<rect x="2" y="2" width="536" height="296" rx="8" fill="#f6f8fa" stroke="#999"/>
+<rect x="582" y="2" width="536" height="296" rx="8" fill="#f6f8fa" stroke="#999"/>
+<text x="20" y="30" style="font-family:sans-serif" font-weight="bold" font-size="21">第8回の書き方（クラスなし）</text>
+<text x="600" y="30" style="font-family:sans-serif" font-weight="bold" font-size="21">今回の書き方（クラスあり）</text>
+<text x="20" y="62" fill="#d00">node = Node("talker")</text>
+<text x="20" y="88" fill="#d00">pub = node.create_publisher(...)</text>
+<text x="20" y="114" fill="#d00">n = 0</text>
+<text x="20" y="166">def cb():</text>
+<text x="62" y="192">global n</text>
+<text x="62" y="218">msg = Int16()</text>
+<text x="62" y="244">msg.data = n</text>
+<text x="62" y="270">pub.publish(msg)</text>
+<text x="600" y="62">class Talker(Node):</text>
+<text x="642" y="88">def __init__(self):</text>
+<text x="684" y="114">super().__init__("talker")</text>
+<text x="684" y="140" fill="#d00">self.pub = self.create_publisher(...)</text>
+<text x="684" y="166" fill="#d00">self.n = 0</text>
+<text x="642" y="192">def cb(self):</text>
+<text x="684" y="218">msg = Int16()</text>
+<text x="684" y="244">msg.data = self.n</text>
+<text x="684" y="270">self.pub.publish(msg)</text>
+<text x="380" y="114" style="font-family:sans-serif" font-size="18" fill="#d00">←グローバル変数</text>
+<text x="545" y="160" style="font-family:sans-serif" font-size="30">→</text>
+</svg>
+
+- 第8回: `node`、`pub`、`n`がクラスの外にばらばらに存在（グローバル変数）
+    - どの関数からも書き換えられ、コードが長くなると追いきれない
+- 今回: ノードに必要な変数と関数を`Talker`というクラスにまとめる
+    - `Talker`の中だけ読めば、このノードのことが分かる
+
+---
+
 ## 2. クラスの作成
 
 - `talker.py`をクラスを使った記述に変更
@@ -84,25 +119,27 @@ style: |
     import rclpy
     from rclpy.node import Node
     from std_msgs.msg import Int16
+    #変更: ここにあったrclpy.init()、node = ...、pub = ...、n = 0の4行は消す
 
-
-    class Talker(Node):                #変更: Nodeクラスの機能を受け継いだクラスを作成
+    class Talker(Node):                #変更: Nodeクラスを継承したクラスを作成
         def __init__(self):            #オブジェクトができたときに呼ばれる
             super().__init__("talker") #Nodeのオブジェクトとしての初期化
             self.pub = self.create_publisher(Int16, "countup", 10)
             self.create_timer(0.5, self.cb)
             self.n = 0
     ```
-    - `self`: オブジェクト自身のこと
-    - `self.pub`、`self.n`: オブジェクトに持たせたパブリッシャと変数
-    - `rclpy.init()`、`node = ...`、`pub = ...`、`n = 0`の行は消す
+    - <span style="color:red">継承</span>: `Node`の持つメソッドが`self.create_publisher`のように使える
+    - `super().__init__("talker")`: 継承元の`Node`の初期化
+    - `self`: オブジェクト自身のこと（`self.pub`、`self.n`は属性）
 
 ---
 
 ### クラスの作成と初期化（その2）
 
-- コールバック関数をメソッドにし、`main`で`Talker`のオブジェクトを作成
+- その1のコードの続き（`self.n = 0`の下）に書く
+    - コールバック関数をメソッドにし、`main`で`Talker`のオブジェクトを作成
     ```python
+
         def cb(self):             #変更: コールバックをメソッドに（classの中に書く）
             msg = Int16()
             msg.data = self.n     #変更: 属性には必ずselfをつける
@@ -144,8 +181,14 @@ style: |
 
 ## 課題
 
-- `listener.py`もクラスを使って書いてみましょう
-    - 書き換えたらテストを通してpush
+- `~/ros2_ws/src/mypkg/mypkg/listener.py`もクラスを使った記述に変更
+    - `Listener`というクラスを作成<br />　
+- ヒント
+    - `talker.py`と同じ形（`class`、`__init__`、`cb`、`main`）
+    - サブスクライバは`__init__`の中で`self.create_subscription(...)`で作る
+    - コールバックは`def cb(self, msg):`（`self`が先、`msg`が後）
+    - ログは`self.get_logger().info(...)`<br />　
+- 書き換えたら「動作確認」のページと同じ手順でテストしてpush
 
 ---
 
